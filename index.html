@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Hotel Price Tracker — powered by XENO</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root{
+      --bg:#05070c;
+      --panel:rgba(15,19,28,.88);
+      --line:rgba(255,255,255,.10);
+      --line2:rgba(255,255,255,.16);
+      --text:#f4f6f8;
+      --muted:#8b94a3;
+      --accent:#5aa7ff;
+      --green:#9fd8b6;
+      --red:#e59aa3;
+      --shadow:0 28px 90px rgba(0,0,0,.58);
+      --radius:28px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      background:
+        radial-gradient(circle at top, rgba(90,167,255,.10), transparent 34%),
+        linear-gradient(180deg,#070a10,#020306);
+      color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+      display:flex;
+      justify-content:center;
+      padding:14px;
+    }
+    .phone{
+      width:100%;
+      max-width:430px;
+      min-height:760px;
+      aspect-ratio:9/16;
+      background:linear-gradient(180deg,#111722,#070a10);
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:38px;
+      overflow:hidden;
+      box-shadow:var(--shadow);
+      position:relative;
+      isolation:isolate;
+    }
+    .phone:before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:linear-gradient(180deg,rgba(255,255,255,.035),transparent 22%);
+      pointer-events:none;
+      z-index:-1;
+    }
+    .top{
+      padding:24px 20px 18px;
+      background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,.025));
+      border-bottom:1px solid var(--line);
+      position:relative;
+    }
+    .brand{display:flex;gap:13px;align-items:center}
+    .logo{
+      width:52px;height:52px;border-radius:18px;
+      background:linear-gradient(145deg,#f5f7fa,#aeb6c2);
+      color:#0a0d12;
+      display:grid;
+      place-items:center;
+      font-weight:1000;
+      font-size:23px;
+      box-shadow:0 16px 36px rgba(0,0,0,.32);
+      border:1px solid rgba(255,255,255,.32);
+    }
+    h1{
+      font-size:21px;
+      margin:0;
+      letter-spacing:-.45px;
+    }
+    .powered{
+      font-size:11px;
+      letter-spacing:1.6px;
+      text-transform:uppercase;
+      color:#aeb8c6;
+      margin-top:4px;
+      font-weight:800;
+    }
+    .sub{font-size:12px;color:var(--muted);margin-top:3px}
+    .content{padding:18px; height:calc(100% - 96px); overflow:auto}
+    .screen{display:none}
+    .screen.active{display:block}
+    .hero{
+      padding:22px;
+      border-radius:var(--radius);
+      background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025));
+      border:1px solid var(--line);
+      margin-bottom:16px;
+      box-shadow:0 18px 52px rgba(0,0,0,.26);
+      position:relative;
+      overflow:hidden;
+    }
+    .hero h2{
+      font-size:27px;
+      line-height:1.04;
+      margin:5px 0 0;
+      letter-spacing:-.8px;
+    }
+    .btn{
+      width:100%;
+      border:0;
+      border-radius:24px;
+      padding:18px 18px;
+      margin:10px 0;
+      font-size:16px;
+      font-weight:900;
+      color:#090b10;
+      background:#f4f6f8;
+      cursor:pointer;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      box-shadow:0 18px 46px rgba(0,0,0,.30);
+      transition:.18s transform,.18s opacity;
+    }
+    .btn:active{transform:scale(.985)}
+    .btn.neon{
+      background:linear-gradient(145deg,#f7f8fa,#c8ced7);
+      color:#080b10;
+      border:1px solid rgba(255,255,255,.30);
+    }
+    .btn.dark{
+      background:rgba(255,255,255,.055);
+      color:var(--text);
+      border:1px solid var(--line);
+      box-shadow:0 12px 34px rgba(0,0,0,.22);
+    }
+    .btn.small{
+      padding:11px 14px;
+      border-radius:16px;
+      font-size:13px;
+      margin:0;
+    }
+    .nav{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom:14px;
+    }
+    .back{
+      background:none;
+      border:0;
+      color:#b6bfcc;
+      font-weight:800;
+      font-size:14px;
+    }
+    .title{font-weight:1000;letter-spacing:-.2px}
+    .grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+      margin-bottom:12px;
+    }
+    .kpi{
+      border-radius:22px;
+      padding:14px;
+      background:rgba(255,255,255,.055);
+      border:1px solid var(--line);
+    }
+    .kpi .label{font-size:11px;color:var(--muted)}
+    .kpi .val{
+      font-size:19px;
+      font-weight:1000;
+      margin-top:4px;
+      color:#fff;
+    }
+    .card{
+      border-radius:var(--radius);
+      background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.025));
+      border:1px solid var(--line);
+      overflow:hidden;
+      margin-bottom:14px;
+      box-shadow:0 18px 50px rgba(0,0,0,.22);
+      backdrop-filter:blur(14px);
+    }
+    .cardHead{
+      padding:15px;
+      border-bottom:1px solid var(--line);
+    }
+    .cardHead h3{margin:0;font-size:16px}
+    .hint{
+      font-size:12px;
+      color:var(--muted);
+      margin-top:5px;
+      line-height:1.38;
+    }
+    label.upload{
+      display:block;
+      text-align:center;
+      padding:21px;
+      border-radius:var(--radius);
+      background:rgba(255,255,255,.052);
+      border:1px dashed rgba(255,255,255,.22);
+      margin-bottom:14px;
+      cursor:pointer;
+    }
+    input, select{
+      width:100%;
+      background:rgba(0,0,0,.24);
+      color:var(--text);
+      border:1px solid var(--line);
+      border-radius:18px;
+      padding:14px;
+      margin:6px 0 10px;
+      font-size:15px;
+      outline:none;
+    }
+    input:focus, select:focus{
+      border-color:rgba(90,167,255,.62);
+      box-shadow:0 0 0 3px rgba(90,167,255,.10);
+    }
+    input[type="file"]{display:none}
+    .row{
+      padding:14px 15px;
+      border-bottom:1px solid var(--line);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+    }
+    .row:last-child{border-bottom:0}
+    .hotelName{
+      font-weight:1000;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+    .meta{
+      font-size:11px;
+      color:var(--muted);
+      margin-top:4px;
+    }
+    .price{
+      text-align:right;
+      min-width:92px;
+    }
+    .price .main{
+      font-size:20px;
+      font-weight:1000;
+      color:#fff;
+    }
+    .badge{
+      font-size:12px;
+      font-weight:1000;
+      display:inline-flex;
+      align-items:center;
+      gap:4px;
+      margin-top:3px;
+    }
+    .up{color:var(--green)}
+    .down{color:var(--red)}
+    .same{color:var(--muted)}
+    .tableWrap{
+      overflow:auto;
+      max-height:360px;
+    }
+    table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:12px;
+      min-width:720px;
+    }
+    th,td{
+      padding:11px;
+      border-bottom:1px solid var(--line);
+      text-align:right;
+      white-space:nowrap;
+    }
+    th:first-child,td:first-child{
+      text-align:left;
+      position:sticky;
+      left:0;
+      background:#111722;
+      z-index:1;
+    }
+    th{
+      color:#b9c4d2;
+      background:#0a0f18;
+      position:sticky;
+      top:0;
+      z-index:2;
+    }
+    th:first-child{
+      z-index:3;
+      background:#0a0f18;
+    }
+    .empty{
+      padding:26px;
+      text-align:center;
+      color:var(--muted);
+      font-size:14px;
+    }
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      border:1px solid var(--line2);
+      padding:7px 10px;
+      border-radius:999px;
+      color:#c3ccd8;
+      font-size:11px;
+      margin-top:10px;
+      background:rgba(255,255,255,.045);
+    }
+    .danger{color:#e6a0a8}
+    .historyItem{
+      padding:12px 15px;
+      border-bottom:1px solid var(--line);
+    }
+    .historyItem:last-child{border-bottom:0}
+    .orb{display:none}
+  </style>
+</head>
+<body>
+  <main class="phone">
+    <div class="orb one"></div>
+    <div class="orb two"></div>
+    <header class="top">
+      <div class="brand">
+        <div class="logo">X</div>
+        <div>
+          <h1>Hotel Price Tracker</h1>
+          <div class="powered">powered by XENO</div>
+        </div>
+      </div>
+    </header>
+
+    <section id="home" class="content screen active">
+      <div class="hero">
+        
+        
+        <div class="pill">Ιστορικό ανά Excel upload</div>
+      </div>
+      <button class="btn neon" onclick="showScreen('dashboard')">Dashboard <span>→</span></button>
+      <button class="btn" onclick="showScreen('entry')">Καταχώρηση τιμών <span>＋</span></button>
+      <button class="btn dark" onclick="showScreen('history')">Ιστορικό ενημερώσεων <span>↺</span></button>
+      <div class="grid">
+        <div class="kpi"><div class="label">Ξενοδοχεία</div><div id="homeHotels" class="val">0</div></div>
+        <div class="kpi"><div class="label">Excel uploads</div><div id="homeUploads" class="val">0</div></div>
+      </div>
+    </section>
+
+    <section id="dashboard" class="content screen">
+      <div class="nav"><button class="back" onclick="showScreen('home')">← Μενού</button><div class="title">Dashboard</div><div></div></div>
+
+      <div class="card">
+        <div class="cardHead">
+          <h3>Επιλογή διαμονής</h3>
+          <div class="hint">Διάλεξε check-in / check-out. Οι τιμές συγκρίνονται με την προηγούμενη καταχώρηση Excel για το ίδιο διάστημα.</div>
+        </div>
+        <div style="padding:14px">
+          <label class="hint">Check-in</label>
+          <input id="checkin" type="date" onchange="renderAll()" />
+          <label class="hint">Check-out</label>
+          <input id="checkout" type="date" onchange="renderAll()" />
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="kpi"><div class="label">Ενεργή καταχώρηση</div><div id="activeUpload" class="val">-</div></div>
+        <div class="kpi"><div class="label">Νύχτες</div><div id="nightsKpi" class="val">0</div></div>
+      </div>
+
+      <div class="card">
+        <div class="cardHead">
+          <h3>Από πιο φθηνό προς πιο ακριβό</h3>
+          <div class="hint">Το πράσινο/κόκκινο ποσοστό δείχνει άνοδο ή πτώση σε σχέση με το προηγούμενο Excel upload.</div>
+        </div>
+        <div id="hotelList"></div>
+      </div>
+    </section>
+
+    <section id="entry" class="content screen">
+      <div class="nav"><button class="back" onclick="showScreen('home')">← Μενού</button><div class="title">Καταχώρηση τιμών</div><div></div></div>
+
+      <label class="upload">
+        <div style="font-size:34px">⬆</div>
+        <b>Ανέβασε νέο Excel</b>
+        <div class="hint">Κάθε Excel αποθηκεύεται σαν νέα καταχώρηση με ημερομηνία ενημέρωσης.</div>
+        <input type="file" accept=".xlsx,.xls" onchange="handleExcel(event)" />
+      </label>
+
+      <div class="card">
+        <div class="cardHead">
+          <h3>Χειροκίνητη καταχώρηση</h3>
+          <div class="hint">Αν περάσεις τιμή χειροκίνητα, δημιουργείται νέα ενημέρωση.</div>
+        </div>
+        <div style="padding:14px">
+          <input id="manualDate" type="date" />
+          <input id="manualHotel" placeholder="Όνομα ξενοδοχείου" />
+          <input id="manualPrice" inputmode="decimal" placeholder="Τιμή π.χ. 120" />
+          <button class="btn neon small" onclick="addManual()">Αποθήκευση τιμής</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="cardHead">
+          <h3>Πίνακας τελευταίας καταχώρησης</h3>
+          <div class="hint">Ο πίνακας ενημερώνεται με το τελευταίο Excel που ανεβάζεις.</div>
+        </div>
+        <div class="tableWrap" id="latestTable"></div>
+      </div>
+
+      <button class="btn dark danger" onclick="clearAll()">Καθαρισμός όλων</button>
+    </section>
+
+    <section id="history" class="content screen">
+      <div class="nav"><button class="back" onclick="showScreen('home')">← Μενού</button><div class="title">Ιστορικό</div><div></div></div>
+      <div class="card">
+        <div class="cardHead">
+          <h3>Καταχωρήσεις / Excel uploads</h3>
+          <div class="hint">Από εδώ φαίνεται πότε ενημερώθηκαν οι τιμές.</div>
+        </div>
+        <div id="historyList"></div>
+      </div>
+
+      <button class="btn dark danger" onclick="clearHistoryOnly()">Εκκαθάριση ιστορικού</button>
+    </section>
+  </main>
+
+<script>
+const KEY = "premium_hotel_tracker_import_history_v2";
+let state = { imports: [], activeIndex: -1 };
+
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function nowLabel(){
+  const d = new Date();
+  return d.toLocaleString("el-GR", { dateStyle:"short", timeStyle:"short" });
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY) || "{}");
+    if(Array.isArray(s.imports)) state = s;
+    if(typeof state.activeIndex !== "number") state.activeIndex = state.imports.length - 1;
+  }catch(e){}
+}
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  renderAll();
+}
+function normalizeDate(v){
+  if(!v) return "";
+  if(v instanceof Date && !isNaN(v)) return v.toISOString().slice(0,10);
+  if(typeof v === "number"){
+    const d = XLSX.SSF.parse_date_code(v);
+    if(!d) return String(v);
+    return `${d.y}-${String(d.m).padStart(2,"0")}-${String(d.d).padStart(2,"0")}`;
+  }
+  const d = new Date(v);
+  if(!isNaN(d)) return d.toISOString().slice(0,10);
+  return String(v).trim();
+}
+function euro(v){
+  if(v === null || v === undefined || v === "" || isNaN(Number(v))) return "-";
+  return `${Number(v).toFixed(0)}€`;
+}
+function pct(v){
+  if(!isFinite(v) || v === 0) return "0.0%";
+  return `${v > 0 ? "+" : ""}${v.toFixed(1)}%`;
+}
+function nightsBetween(a,b){
+  if(!a || !b) return 0;
+  const d1 = new Date(a+"T00:00:00");
+  const d2 = new Date(b+"T00:00:00");
+  const n = Math.round((d2-d1)/(1000*60*60*24));
+  return n > 0 ? n : 0;
+}
+function getDatesInStay(checkin, checkout){
+  const nights = nightsBetween(checkin, checkout);
+  const dates = [];
+  const d = new Date(checkin+"T00:00:00");
+  for(let i=0;i<nights;i++){
+    dates.push(d.toISOString().slice(0,10));
+    d.setDate(d.getDate()+1);
+  }
+  return dates;
+}
+function latestImport(){ return state.imports[state.activeIndex] || state.imports[state.imports.length-1] || null; }
+function previousImport(){
+  const idx = state.activeIndex >= 0 ? state.activeIndex : state.imports.length - 1;
+  return idx > 0 ? state.imports[idx-1] : null;
+}
+function parseWorkbook(workbook){
+  const sheet = workbook.Sheets[workbook.SheetNames[0]];
+  const raw = XLSX.utils.sheet_to_json(sheet, {header:1, defval:"", cellDates:true});
+  let headerIndex = raw.findIndex(r => r.some(c => String(c).toLowerCase().trim() === "date"));
+  if(headerIndex < 0) headerIndex = 0;
+  const headers = raw[headerIndex].map(h => String(h || "").trim());
+  let dateIndex = headers.findIndex(h => h.toLowerCase() === "date");
+  if(dateIndex < 0) dateIndex = 0;
+  const hotels = headers.map((name,index)=>({name,index}))
+    .filter(h => h.index !== dateIndex && h.name);
+  const rows = raw.slice(headerIndex+1).map(r => {
+    const date = normalizeDate(r[dateIndex]);
+    const prices = {};
+    hotels.forEach(h => {
+      const n = Number(r[h.index]);
+      if(r[h.index] !== "" && !isNaN(n) && n > 0) prices[h.name] = n;
+    });
+    return {date, prices};
+  }).filter(r => r.date && Object.keys(r.prices).length);
+  return rows;
+}
+function rowsToHotelNames(rows){
+  return [...new Set(rows.flatMap(r => Object.keys(r.prices || {})))].sort();
+}
+function calcStayStats(importObj, checkin, checkout){
+  if(!importObj) return [];
+  const dates = getDatesInStay(checkin, checkout);
+  const rows = importObj.rows || [];
+  const map = {};
+  const hotels = rowsToHotelNames(rows);
+  hotels.forEach(h => map[h] = {hotel:h, total:0, count:0, missing:0});
+  dates.forEach(date => {
+    const row = rows.find(r => r.date === date);
+    hotels.forEach(h => {
+      const price = row?.prices?.[h];
+      if(price !== undefined && price !== null && !isNaN(Number(price))){
+        map[h].total += Number(price);
+        map[h].count += 1;
+      }else{
+        map[h].missing += 1;
+      }
+    });
+  });
+  return Object.values(map)
+    .filter(x => x.count > 0)
+    .map(x => ({...x, avg: x.total / x.count}))
+    .sort((a,b)=>a.total-b.total);
+}
+function defaultDatesFromLatest(){
+  const imp = latestImport();
+  if(!imp || !imp.rows.length) return;
+  const dates = imp.rows.map(r=>r.date).sort();
+  const ci = document.getElementById("checkin");
+  const co = document.getElementById("checkout");
+  if(!ci.value) ci.value = dates[0];
+  if(!co.value){
+    const d = new Date(dates[0]+"T00:00:00");
+    d.setDate(d.getDate()+1);
+    co.value = d.toISOString().slice(0,10);
+  }
+}
+async function handleExcel(ev){
+  const file = ev.target.files[0];
+  if(!file) return;
+  const data = await file.arrayBuffer();
+  const workbook = XLSX.read(data, {type:"array", cellDates:true});
+  const rows = parseWorkbook(workbook);
+  const importObj = {
+    id: Date.now(),
+    fileName: file.name,
+    updatedAt: new Date().toISOString(),
+    updatedLabel: nowLabel(),
+    rows
+  };
+  state.imports.push(importObj);
+  state.activeIndex = state.imports.length - 1;
+  save();
+  defaultDatesFromLatest();
+  showScreen("dashboard");
+  ev.target.value = "";
+}
+function addManual(){
+  const date = document.getElementById("manualDate").value;
+  const hotel = document.getElementById("manualHotel").value.trim();
+  const price = Number(document.getElementById("manualPrice").value);
+  if(!date || !hotel || !price || price <= 0) return alert("Συμπλήρωσε ημερομηνία, ξενοδοχείο και τιμή.");
+  const prev = latestImport();
+  const rows = prev ? JSON.parse(JSON.stringify(prev.rows)) : [];
+  let row = rows.find(r => r.date === date);
+  if(!row){ row = {date, prices:{}}; rows.push(row); }
+  row.prices[hotel] = price;
+  rows.sort((a,b)=>a.date.localeCompare(b.date));
+  state.imports.push({
+    id: Date.now(),
+    fileName: "Χειροκίνητη καταχώρηση",
+    updatedAt: new Date().toISOString(),
+    updatedLabel: nowLabel(),
+    rows
+  });
+  state.activeIndex = state.imports.length - 1;
+  save();
+  document.getElementById("manualHotel").value = "";
+  document.getElementById("manualPrice").value = "";
+  showScreen("dashboard");
+}
+function renderDashboard(){
+  defaultDatesFromLatest();
+  const current = latestImport();
+  const previous = previousImport();
+  const checkin = document.getElementById("checkin").value;
+  const checkout = document.getElementById("checkout").value;
+  const nights = nightsBetween(checkin, checkout);
+  document.getElementById("nightsKpi").textContent = nights;
+  document.getElementById("activeUpload").textContent = current ? current.updatedLabel.split(",")[0] : "-";
+
+  const list = document.getElementById("hotelList");
+  if(!current){
+    list.innerHTML = `<div class="empty">Δεν υπάρχουν καταχωρήσεις ακόμα. Ανέβασε Excel.</div>`;
+    return;
+  }
+  if(nights <= 0){
+    list.innerHTML = `<div class="empty">Διάλεξε σωστό check-in και check-out.</div>`;
+    return;
+  }
+
+  const curStats = calcStayStats(current, checkin, checkout);
+  const prevStats = calcStayStats(previous, checkin, checkout);
+  const prevMap = {};
+  prevStats.forEach(x => prevMap[x.hotel] = x);
+
+  if(!curStats.length){
+    list.innerHTML = `<div class="empty">Δεν υπάρχουν τιμές για αυτό το διάστημα.</div>`;
+    return;
+  }
+
+  list.innerHTML = curStats.map((h,idx)=>{
+    const prev = prevMap[h.hotel];
+    const change = prev && prev.total ? ((h.total - prev.total) / prev.total) * 100 : 0;
+    const cls = change > 0 ? "up" : change < 0 ? "down" : "same";
+    const arrow = change > 0 ? "▲" : change < 0 ? "▼" : "•";
+    const missing = h.missing ? ` · λείπουν ${h.missing} νύχτες` : "";
+    return `
+      <div class="row">
+        <div style="min-width:0">
+          <div class="meta">#${idx+1}</div>
+          <div class="hotelName">${h.hotel}</div>
+          <div class="meta">Μ.Ο. ${euro(h.avg)} / νύχτα${missing}</div>
+        </div>
+        <div class="price">
+          <div class="main">${euro(h.total)}</div>
+          <div class="badge ${cls}">${arrow} ${pct(change)}</div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+function renderLatestTable(){
+  const el = document.getElementById("latestTable");
+  const imp = latestImport();
+  if(!imp){ el.innerHTML = `<div class="empty">Δεν υπάρχει καταχώρηση.</div>`; return; }
+  const rows = imp.rows || [];
+  const hotels = rowsToHotelNames(rows);
+  if(!rows.length){ el.innerHTML = `<div class="empty">Άδειος πίνακας.</div>`; return; }
+  el.innerHTML = `
+    <table>
+      <thead><tr><th>Date</th>${hotels.map(h=>`<th>${h}</th>`).join("")}</tr></thead>
+      <tbody>
+        ${rows.map(r=>`<tr><td>${r.date}</td>${hotels.map(h=>`<td>${euro(r.prices[h])}</td>`).join("")}</tr>`).join("")}
+      </tbody>
+    </table>
+  `;
+}
+function renderHistory(){
+  const el = document.getElementById("historyList");
+  if(!state.imports.length){ el.innerHTML = `<div class="empty">Δεν υπάρχει ιστορικό ακόμα.</div>`; return; }
+  el.innerHTML = state.imports.slice().reverse().map((imp,revIdx)=>{
+    const idx = state.imports.length - 1 - revIdx;
+    const hotels = rowsToHotelNames(imp.rows || []);
+    return `
+      <div class="historyItem">
+        <div style="display:flex;justify-content:space-between;gap:10px">
+          <div>
+            <div class="hotelName">${imp.fileName}</div>
+            <div class="meta">${imp.updatedLabel} · ${hotels.length} ξενοδοχεία · ${(imp.rows||[]).length} ημέρες</div>
+          </div>
+          <button class="btn dark small" onclick="setActiveImport(${idx})">Άνοιγμα</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+function setActiveImport(idx){
+  state.activeIndex = idx;
+  save();
+  showScreen("dashboard");
+}
+function renderHome(){
+  const imp = latestImport();
+  const hotels = imp ? rowsToHotelNames(imp.rows || []) : [];
+  document.getElementById("homeHotels").textContent = hotels.length;
+  document.getElementById("homeUploads").textContent = state.imports.length;
+}
+function renderAll(){
+  renderHome();
+  renderDashboard();
+  renderLatestTable();
+  renderHistory();
+}
+function clearAll(){
+  if(!confirm("Να διαγραφούν όλες οι καταχωρήσεις;")) return;
+  state = {imports:[], activeIndex:-1};
+  localStorage.removeItem(KEY);
+  renderAll();
+}
+
+function clearHistoryOnly(){
+  if(!confirm("Να γίνει εκκαθάριση όλου του ιστορικού καταχωρήσεων;")) return;
+  state = {imports:[], activeIndex:-1};
+  localStorage.removeItem(KEY);
+  renderAll();
+  showScreen("home");
+}
+load();
+document.getElementById("manualDate").value = todayStr();
+renderAll();
+</script>
+</body>
+</html>
